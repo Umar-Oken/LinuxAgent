@@ -12,11 +12,18 @@ dependencies = [
   "prompt-toolkit>=3.0,<4",
 ]
 
+[project.optional-dependencies]
+desktop = ["PySide6>=6.6,<7"]
+
 [project.scripts]
 agent = "cli:app"
+agent-desktop = "interfaces.desktop.app:main"
 
 [tool.setuptools]
 py-modules = ["agent", "cli"]
+
+[tool.setuptools.package-data]
+"interfaces.desktop" = ["resources/*.svg"]
 
 [tool.setuptools.packages.find]
 include = ["core*", "interfaces*", "security*", "storage*", "ui*"]

@@ -6,9 +6,9 @@ import asyncio
 import copy
 import json
 import time
-from contextlib import suppress
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
+from contextlib import suppress
 from enum import StrEnum
 from threading import Event, RLock
 from typing import Annotated, Any, Literal
@@ -377,6 +377,7 @@ class WorkflowEngine:
         inputs: Mapping[str, object] | None = None,
         *,
         cancellation: Event | None = None,
+        progress: Callable[[WorkflowStepRecord], None] | None = None,
     ) -> WorkflowRunResult:
         """Workflow bosqichlarini navbat bilan, har birini dispatcher'dan o'tkazib bajaradi."""
         workflow = self._get_workflow(workflow_name)
@@ -416,10 +417,15 @@ class WorkflowEngine:
                 results,
             ):
                 states[step.step_id] = WorkflowStepStatus.SKIPPED
-                records.append(_record(step, WorkflowStepStatus.SKIPPED))
+                record = _record(step, WorkflowStepStatus.SKIPPED)
+                records.append(record)
+                if progress is not None:
+                    progress(record)
                 continue
 
             states[step.step_id] = WorkflowStepStatus.RUNNING
+            if progress is not None:
+                progress(_record(step, WorkflowStepStatus.RUNNING))
             args_started = self._clock()
             try:
                 arguments = _resolve_arguments(step, safe_inputs, results)
@@ -464,14 +470,15 @@ class WorkflowEngine:
                 else WorkflowStepStatus.FAILED
             )
             states[step.step_id] = step_status
-            records.append(
-                _record(
-                    step,
-                    step_status,
-                    error_code=failed_result.error_code,
-                    execution_duration=failed_result.execution_duration,
-                )
+            record = _record(
+                step,
+                step_status,
+                error_code=failed_result.error_code,
+                execution_duration=failed_result.execution_duration,
             )
+            records.append(record)
+            if progress is not None:
+                progress(record)
             if step_status == WorkflowStepStatus.FAILED:
                 status = "failed"
                 records.extend(

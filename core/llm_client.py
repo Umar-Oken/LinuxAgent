@@ -203,25 +203,25 @@ class OllamaClient:
         """Send a request and normalize native or schema-constrained tool output."""
         messages = self._prepare_messages(history, system_prompt)
         if not tools:
-            raw = self._request(
+            return self._request(
                 lambda: self._transport.chat(
                     model=self.model,
                     messages=messages,
-                )
+                ),
+                validate=self._normalize_response,
             )
-            return self._normalize_response(raw)
 
         self._set_tool_validators(tools)
         capabilities = self.get_capabilities()
         if capabilities.native_tool_calling:
-            raw = self._request(
+            return self._request(
                 lambda: self._transport.chat(
                     model=self.model,
                     messages=messages,
                     tools=[self._ollama_tool(tool) for tool in tools],
-                )
+                ),
+                validate=lambda response: self._normalize_response(response, tools),
             )
-            return self._normalize_response(raw, tools)
         if not capabilities.structured_json:
             raise UnsupportedCapabilityError(
                 f"Model '{self.model}' does not advertise tool calling and "
@@ -229,14 +229,14 @@ class OllamaClient:
             )
 
         output_schema = self._structured_output_schema(tools)
-        raw = self._request(
+        return self._request(
             lambda: self._transport.chat(
                 model=self.model,
                 messages=messages,
                 format=output_schema,
-            )
+            ),
+            validate=self._normalize_structured_response,
         )
-        return self._normalize_structured_response(raw)
 
     @staticmethod
     def _prepare_messages(
@@ -403,20 +403,29 @@ class OllamaClient:
                 f"Arguments for tool '{call.name}' do not match its schema{location}."
             )
 
-    def _request(self, operation: Callable[[], Any]) -> Any:
+    def _request(
+        self,
+        operation: Callable[[], Any],
+        *,
+        validate: Callable[[Any], Any] | None = None,
+    ) -> Any:
         attempts = self.max_retries + 1
         for attempt in range(attempts):
             try:
-                return operation()
+                response = operation()
+                return validate(response) if validate is not None else response
             except Exception as exc:
                 retryable = _is_retryable_transport_error(exc)
-                if not retryable:
+                invalid_response = isinstance(exc, LLMResponseError)
+                if not retryable and not invalid_response:
                     if _is_transport_error(exc):
                         raise LLMTransportError(
                             f"Ollama request failed ({type(exc).__name__})."
                         ) from exc
                     raise
                 if attempt + 1 >= attempts:
+                    if invalid_response:
+                        raise
                     raise LLMTransportError(
                         f"Ollama request failed after {attempts} attempts "
                         f"({type(exc).__name__})."

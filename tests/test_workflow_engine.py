@@ -174,6 +174,31 @@ def _sequential_workflow(*, condition_value: bool = True) -> WorkflowDefinition:
     )
 
 
+def test_workflow_progress_reports_running_and_terminal_step_status(tmp_path):
+    engine, guard, _called = _engine(tmp_path)
+    try:
+        engine.register(_sequential_workflow())
+        progress = []
+
+        result = asyncio.run(
+            engine.run(
+                "sequential_test",
+                {"text": "hello"},
+                progress=lambda record: progress.append((record.step_id, record.status)),
+            )
+        )
+
+        assert result.history_entry.status == "completed"
+        assert progress == [
+            ("produce", WorkflowStepStatus.RUNNING),
+            ("produce", WorkflowStepStatus.COMPLETED),
+            ("consume", WorkflowStepStatus.RUNNING),
+            ("consume", WorkflowStepStatus.COMPLETED),
+        ]
+    finally:
+        guard.close()
+
+
 def test_preview_is_declarative_and_does_not_execute_tools(tmp_path: Path) -> None:
     engine, guard, called = _engine(tmp_path)
     try:

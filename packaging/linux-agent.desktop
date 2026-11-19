@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Agent
+Comment=Local-first AI agent for Linux
+Exec=agent-desktop
+Icon=linux-agent
+Terminal=false
+Categories=Utility;Development;
+StartupNotify=true

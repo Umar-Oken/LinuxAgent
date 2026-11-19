@@ -125,6 +125,51 @@ def test_invalid_structured_json_is_response_error() -> None:
             [ChatMessage(role="user", content="calculate")],
             tools=[_tool()],
         )
+    assert len(transport.chat_calls) == 3
+
+
+def test_retries_invalid_json_then_returns_valid_response() -> None:
+    transport = FakeTransport(
+        capabilities=[],
+        response=[
+            {"message": {"content": "not JSON"}},
+            {"message": {"content": '{"final":"Recovered"}'}},
+        ],
+    )
+    client = OllamaClient(
+        model="gemma4:e2b-it-qat",
+        transport=transport,
+        max_retries=1,
+        sleep=lambda _: None,
+    )
+
+    response = client.chat(
+        [ChatMessage(role="user", content="finish")],
+        tools=[_tool()],
+    )
+
+    assert response.content == "Recovered"
+    assert len(transport.chat_calls) == 2
+
+
+def test_retries_empty_response_then_returns_valid_response() -> None:
+    transport = FakeTransport(
+        response=[
+            {"message": {"content": "  "}},
+            {"message": {"content": "Recovered"}},
+        ]
+    )
+    client = OllamaClient(
+        model="gemma4:e2b-it-qat",
+        transport=transport,
+        max_retries=1,
+        sleep=lambda _: None,
+    )
+
+    response = client.chat([ChatMessage(role="user", content="Hi")])
+
+    assert response.content == "Recovered"
+    assert len(transport.chat_calls) == 2
 
 
 def test_structured_fallback_validates_tool_arguments() -> None:

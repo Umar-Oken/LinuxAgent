@@ -80,6 +80,38 @@ bering. Model native tool calling yoki strukturalangan JSON javobini qo'llashi
 kerak; `doctor` bu qobiliyatni tekshiradi. `ollama.timeout` bitta model so'rovi
 uchun soniyadagi limit, `agent.max_task_seconds` esa butun vazifa limiti.
 
+## Linux Agent Desktop
+
+PySide6 desktop interfeysi mavjud AgentController, tool registry, dispatcher,
+PathGuard va approval siyosatidan foydalanadi; CLI buyrug'i o'zgarmaydi.
+Ubuntu'da virtual muhitda o'rnatish va ishga tushirish:
+
+```bash
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python -m pip install -e '.[desktop]'
+./.venv/bin/agent-desktop
+```
+
+Application Menu kirish/icon'ini user-local o'rnatish:
+
+```bash
+./packaging/install-desktop.sh
+```
+
+Desktop History `$XDG_DATA_HOME/personal-ai-agent/desktop-history.sqlite3`
+(odatda `~/.local/share/personal-ai-agent/`) ichida, faqat user o'qiy oladigan
+ruxsatlar bilan saqlanadi. Unda chat matni va tool nomlari saqlanadi; tool
+argumentlari/natijalari lokal history'ga yozilmaydi. Ollama ulanishi,
+o'rnatilgan modellar va tool-calling qobiliyati Settings'dagi diagnostika bilan
+tekshiriladi. Model/server sozlamasini saqlash security sozlamalariga tegmaydi;
+allowed folders va approval policy config faylidan foydalanuvchi tomonidan
+alohida o'zgartiriladi. GUI yopilayotganda joriy bloklovchi sinxron so'rov
+xavfsiz tugashini kutadi; uni majburan uzmaydi.
+
+Source entrypoint va Ubuntu menu yozuvi mavjud; `.deb` paketi hozircha
+yig'ilmaydi.
+
 ## Konfiguratsiya
 
 Ixtiyoriy `config.yaml` faylini `$XDG_CONFIG_HOME/personal-ai-agent/config.yaml`
@@ -218,7 +250,7 @@ CLI orqali tasdiqlanishi kerak.
 
 ## Talablar qanday bajariladi
 
-Agent `core/llm_client.py` adapteri orqali Ollama bilan muloqot qiladi. Model native tool calling'ni e'lon qilgan bo'lsa, shu format ishlatiladi; aks holda sxema bilan cheklangan JSON javobi qo'llanadi. `core/planner.py` tanlangan tool chaqiruvlarini ro'yxatdagi kategoriyalar va ketma-ket bog'liqliklar bilan strukturaviy rejaga aylantiradi. Reja ruxsat bermaydi: har bir chaqiruv avvalgidek dispatcher, policy va kerakli trusted approval'dan o'tadi. Bosqichlar va tool chaqiruvlari agent limitlari bilan, xatodan keyingi qayta rejalashtirish `agent.max_replans` bilan cheklanadi. Vosita argumentlari bajarilishidan oldin JSON Schema bo'yicha tekshiriladi. Vaqtinchalik ulanish xatolari konfiguratsiyadagi retry chegarasigacha qayta uriniladi; boshqa model yoki transport хatолари алоҳида кўрсатилади. Bajarilgan vosita natijalari suhbat tarixiga qaytariladi. Har bir qadam va qisqa natija terminalda ko'rinadi; bitta vazifada ko'pi bilan 8 vosita chaqiruvi bajariladi. Har qanday fayl yozishdan oldin foydalanuvchi `ha` deb tasdiqlashi kerak. Hisoblash faqat AST ruxsat ro'yxatidagi amallar orqali bajariladi.
+Agent `core/llm_client.py` adapteri orqali Ollama bilan muloqot qiladi. Model native tool calling'ni e'lon qilgan bo'lsa, shu format ishlatiladi; aks holda sxema bilan cheklangan JSON javobi qo'llanadi. `core/planner.py` tanlangan tool chaqiruvlarini ro'yxatdagi kategoriyalar va ketma-ket bog'liqliklar bilan strukturaviy rejaga aylantiradi. Reja ruxsat bermaydi: har bir chaqiruv avvalgidek dispatcher, policy va kerakli trusted approval'dan o'tadi. Bosqichlar va tool chaqiruvlari agent limitlari bilan, xatodan keyingi qayta rejalashtirish `agent.max_replans` bilan cheklanadi. Vosita argumentlari bajarilishidan oldin JSON Schema bo'yicha tekshiriladi. Vaqtinchalik ulanish xatolari va bo'sh yoki noto'g'ri formatdagi model javoblari konfiguratsiyadagi retry chegarasigacha qayta uriniladi; boshqa xatolar alohida ko'rsatiladi. Bajarilgan vosita natijalari suhbat tarixiga qaytariladi. Har bir qadam va qisqa natija terminalda ko'rinadi; bitta vazifada ko'pi bilan 8 vosita chaqiruvi bajariladi. Har qanday fayl yozishdan oldin foydalanuvchi `ha` deb tasdiqlashi kerak. Hisoblash faqat AST ruxsat ro'yxatidagi amallar orqali bajariladi.
 
 ## Qayta foydalaniladigan workflow'lar
 
